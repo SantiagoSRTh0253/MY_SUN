@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nuestro Mundo - Dani & Tú</title>
     
-    <!-- Iconos para el reproductor -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
     <style>
@@ -23,7 +22,6 @@
 
         canvas { display: block; }
 
-        /* --- REPRODUCTOR PROFESIONAL --- */
         #player-container {
             position: fixed;
             bottom: 20px;
@@ -63,12 +61,14 @@
         }
         .player-btn:hover { transform: scale(1.1); }
 
-        /* --- MODAL EFECTO CRISTAL --- */
+        /* --- MODAL CON SCROLL PARA CELULAR --- */
         #modal {
             position: fixed;
             top: 50%; left: 50%;
             transform: translate(-50%, -50%) scale(0);
             width: 85%; max-width: 450px;
+            max-height: 80vh; /* Límite de altura */
+            overflow-y: auto; /* Scroll habilitado */
             background: rgba(255, 255, 255, 0.02);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
@@ -81,7 +81,7 @@
         }
 
         #modal.active { transform: translate(-50%, -50%) scale(1); }
-        #modal img { width: 100%; border-radius: 15px; margin-bottom: 15px; object-fit: cover; max-height: 300px; }
+        #modal img { width: 100%; border-radius: 15px; margin-bottom: 15px; object-fit: cover; max-height: 250px; }
         #modal p { color: white; font-size: 1.1em; line-height: 1.6; margin: 0; text-shadow: 2px 2px 8px rgba(0,0,0,0.8); }
 
         #close-btn { 
@@ -91,7 +91,6 @@
         }
         #close-btn:hover { background: rgba(255, 77, 77, 0.5); border-color: #ff4d4d; }
 
-        /* --- MENSAJE FINAL --- */
         #final-msg {
             position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0);
             color: #ff3366; font-size: 4rem; font-weight: 900; text-align: center;
@@ -161,21 +160,20 @@
         renderer.setPixelRatio(window.devicePixelRatio);
         document.body.appendChild(renderer.domElement);
 
-        // --- CAMBIO A ESTILO SOL ---
+        // --- SOL CON MALLA (WIREFRAME) RECUPERADO ---
         const earth = new THREE.Mesh(
             new THREE.SphereGeometry(5, 64, 64),
             new THREE.MeshStandardMaterial({ 
-                color: 0xffaa00, // Color naranja solar
-                emissive: 0xff4400, // Brillo interno rojizo
+                color: 0xffaa00, 
+                emissive: 0xff4400, 
                 emissiveIntensity: 0.5,
-                wireframe: true, // Mantenemos el wireframe para ese toque tecnológico/mágico
+                wireframe: true, 
                 transparent: true, 
                 opacity: 0.8
             })
         );
         scene.add(earth);
 
-        // Agregamos un resplandor extra al sol (Luz puntual interna)
         const sunLight = new THREE.PointLight(0xffaa00, 200, 50);
         earth.add(sunLight);
 
@@ -196,7 +194,6 @@
         const pinGeo = new THREE.SphereGeometry(0.3, 20, 20);
 
         recuerdos.forEach((data, index) => {
-            // Los pines ahora son blancos para resaltar sobre el Sol
             const pinMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
             const pin = new THREE.Mesh(pinGeo, pinMat);
             const phi = (90 - data.pos.lat) * (Math.PI / 180);
@@ -207,7 +204,6 @@
             pins.push(pin);
         });
 
-        // Sistema de Partículas (Chispas de Lava)
         const particlesCount = 1500;
         const pGeometry = new THREE.BufferGeometry();
         const positions = new Float32Array(particlesCount * 3);
@@ -255,25 +251,22 @@
             }
         }
 
-        // --- FUNCIONES DE EFECTO FINAL ADAPTADAS AL SOL ---
         function startCrazyEffect() {
             const interval = setInterval(() => {
                 currentRotationSpeed += 0.4; 
                 controls.autoRotateSpeed = currentRotationSpeed;
                 
-                // Brillo exponencial basado en la velocidad (Efecto Supernova)
                 const intensity = Math.pow(currentRotationSpeed / 90, 3); 
                 earth.material.emissiveIntensity = intensity + 0.5;
 
-                // Transición de colores de Sol a Supernova Blanca
                 if (currentRotationSpeed < 100) {
-                    earth.material.emissive.setHex(0xff4400); // Naranja intenso
+                    earth.material.emissive.setHex(0xff4400);
                 } else if (currentRotationSpeed < 220) {
-                    earth.material.emissive.setHex(0xffaa00); // Oro brillante
+                    earth.material.emissive.setHex(0xffaa00);
                     const bgIntensity = (currentRotationSpeed - 100) / 400;
                     renderer.setClearColor(0xff8800, bgIntensity);
                 } else {
-                    earth.material.emissive.setHex(0xffffff); // Blanco cegador
+                    earth.material.emissive.setHex(0xffffff);
                     const flashIntensity = (currentRotationSpeed - 220) / 80;
                     renderer.setClearColor(0xffffff, flashIntensity);
                 }
