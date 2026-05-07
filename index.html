@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nuestro Mundo - Dani & Tú</title>
+    
+    <!-- Iconos para el reproductor -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+        body { 
+            margin: 0; 
+            overflow: hidden; 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            background-color: #050505;
+            background-image: url('Espacio.jpg'); 
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+        }
+
+        canvas { display: block; }
+
+        /* --- REPRODUCTOR PROFESIONAL --- */
+        #player-container {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            z-index: 1000;
+            min-width: 200px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 40px;
+            padding: 8px 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        .player-content { display: flex; align-items: center; gap: 12px; }
+
+        .music-icon {
+            width: 30px; height: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: white; font-size: 0.8em;
+            animation: pulse 2s infinite;
+        }
+
+        .track-details { display: flex; flex-direction: column; flex-grow: 1; }
+        .now-playing { color: white; font-size: 0.8em; font-weight: 600; }
+        .artist-name { color: rgba(255, 255, 255, 0.5); font-size: 0.6em; text-transform: uppercase; }
+
+        .player-btn {
+            background: white; border: none;
+            width: 30px; height: 30px;
+            border-radius: 50%; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            transition: transform 0.2s;
+        }
+        .player-btn:hover { transform: scale(1.1); }
+
+        /* --- MODAL EFECTO CRISTAL --- */
+        #modal {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            width: 85%; max-width: 450px;
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1.5px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.8);
+            padding: 25px; border-radius: 25px;
+            text-align: center;
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 2000;
+        }
+
+        #modal.active { transform: translate(-50%, -50%) scale(1); }
+        #modal img { width: 100%; border-radius: 15px; margin-bottom: 15px; object-fit: cover; max-height: 300px; }
+        #modal p { color: white; font-size: 1.1em; line-height: 1.6; margin: 0; text-shadow: 2px 2px 8px rgba(0,0,0,0.8); }
+
+        #close-btn { 
+            margin-top: 20px; cursor: pointer; color: white; font-weight: bold; 
+            padding: 10px 25px; border-radius: 30px; background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.4); transition: all 0.3s;
+        }
+        #close-btn:hover { background: rgba(255, 77, 77, 0.5); border-color: #ff4d4d; }
+
+        /* --- MENSAJE FINAL --- */
+        #final-msg {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0);
+            color: #ff3366; font-size: 4rem; font-weight: 900; text-align: center;
+            width: 90%; text-shadow: 0 0 20px rgba(255, 51, 102, 0.8), 0 0 40px white;
+            z-index: 3000; transition: all 1s cubic-bezier(0.175, 0.885, 0.32, 1.5);
+            pointer-events: none; text-transform: uppercase;
+        }
+        #final-msg.visible { transform: translate(-50%, -50%) scale(1); }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.7; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.7; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="player-container">
+        <div class="player-content">
+            <div class="music-icon"><i class="fas fa-music"></i></div>
+            <div class="track-details">
+                <span class="now-playing">Nuestra Historia</span>
+                <span id="music-status" class="artist-name">Click para sonar</span>
+            </div>
+            <button id="play-pause-btn" class="player-btn">
+                <i id="icon-state" class="fas fa-play"></i>
+            </button>
+        </div>
+        <audio id="bg-music" loop><source src="Interstellar.mp3" type="audio/mpeg"></audio>
+    </div>
+
+    <div id="modal">
+        <img id="modal-img" src="" alt="Recuerdo">
+        <p id="modal-text"></p>
+        <div id="close-btn">CERRAR</div>
+    </div>
+
+    <div id="final-msg">TE AMOO MUCHOOO MY REYNAAAA</div>
+
+    <script type="importmap">
+        { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        const recuerdos = [
+            { pos: { lat: 20, lon: -40 }, foto: "Juntos1.jpeg", frase: "Momentos inolvidables que siempre guardo en mí corazón" },
+            { pos: { lat: -10, lon: 30 }, foto: "Juntos2.jpeg", frase: "Aunque solo sea un juego siento que es nuestro medio de conexión la única forma en la que puedo estar contigo" },
+            { pos: { lat: 40, lon: -90 }, foto: "Juntos3.jpeg", frase: "En un mes me has hecho sentir más vivo que nunca, no exagero cuando te digo que eres mí Motor, mí corazón ❤️" },
+            { pos: { lat: -50, lon: 80 }, foto: "Juntos4.jpeg", frase: "Realmente estoy muy agradecido, no soy perfecto, pero trato de dar lo mejor de mí 😊, te garantizo que nunca te arrepentirás de estar conmigo 💞" },
+            { pos: { lat: 0, lon: -100 }, foto: "Juntos5.jpeg", frase: "he llegado al punto donde siento tantas cosas por ti, que ya no se como expresarlas, pasar tiempo sin ti me demostró lo mucho que te necesito en mi vida , eres muy importante para mi mas de lo que puedes imaginar, mas de lo que te he demostrado" },
+            { pos: { lat: 80, lon: 40 }, foto: "Juntos6.jpeg", frase: "De verdad espero pasar mucho más tiempo contigo 💓, deseó hacerte feliz al igual que tu me haces feliz a mí, no soy capaz de imaginar un futuro sin ti.. Siento que lo nuestro puede ser algo eterno ♾️, espero que en nuestra larga relación podamos vivir múltiples experiencias felices, muchos momentos inolvidables, si en solo un mes he logrado sentir tantas cosas y ser tan feliz, como será mí felicidad dentro de un año?, no lo sé, y aspiró llegar a ese día y mucho más 😍. En esta ocasión solo te pude hacer este pequeño detalle, quisiera poder darte más, espero que te haya gustado mucho. Te amo mucho Daniii, me has hecho muy feliz en este mes, espero celebrar muchos meses y años junto a ti mí amor ❤️❤️❤️" }
+        ];
+
+        let pointsViewed = new Set();
+        let explosionTriggered = false;
+        let currentRotationSpeed = 0.5;
+        let countdownStarted = false;
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.body.appendChild(renderer.domElement);
+
+        // --- CAMBIO A ESTILO SOL ---
+        const earth = new THREE.Mesh(
+            new THREE.SphereGeometry(5, 64, 64),
+            new THREE.MeshStandardMaterial({ 
+                color: 0xffaa00, // Color naranja solar
+                emissive: 0xff4400, // Brillo interno rojizo
+                emissiveIntensity: 0.5,
+                wireframe: true, // Mantenemos el wireframe para ese toque tecnológico/mágico
+                transparent: true, 
+                opacity: 0.8
+            })
+        );
+        scene.add(earth);
+
+        // Agregamos un resplandor extra al sol (Luz puntual interna)
+        const sunLight = new THREE.PointLight(0xffaa00, 200, 50);
+        earth.add(sunLight);
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+        const light = new THREE.PointLight(0xffffff, 100);
+        light.position.set(10, 10, 10);
+        scene.add(light);
+
+        camera.position.z = 12;
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.enablePan = false;
+        controls.autoRotate = true;
+        controls.autoRotateSpeed = currentRotationSpeed;
+
+        const pins = [];
+        const pinGeo = new THREE.SphereGeometry(0.3, 20, 20);
+
+        recuerdos.forEach((data, index) => {
+            // Los pines ahora son blancos para resaltar sobre el Sol
+            const pinMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+            const pin = new THREE.Mesh(pinGeo, pinMat);
+            const phi = (90 - data.pos.lat) * (Math.PI / 180);
+            const theta = (data.pos.lon + 180) * (Math.PI / 180);
+            pin.position.set(-(5 * Math.sin(phi) * Math.cos(theta)), 5 * Math.cos(phi), 5 * Math.sin(phi) * Math.sin(theta));
+            pin.userData = { ...data, id: index };
+            earth.add(pin);
+            pins.push(pin);
+        });
+
+        // Sistema de Partículas (Chispas de Lava)
+        const particlesCount = 1500;
+        const pGeometry = new THREE.BufferGeometry();
+        const positions = new Float32Array(particlesCount * 3);
+        const velocities = new Float32Array(particlesCount * 3);
+        for(let i=0; i<particlesCount*3; i++) {
+            positions[i] = 0;
+            velocities[i] = (Math.random() - 0.5) * 1.5;
+        }
+        pGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        const pMaterial = new THREE.PointsMaterial({ 
+            color: 0xff4500, 
+            size: 0.15, 
+            transparent: true,
+            opacity: 1,
+            blending: THREE.AdditiveBlending
+        });
+        const particleSystem = new THREE.Points(pGeometry, pMaterial);
+        particleSystem.visible = false;
+        scene.add(particleSystem);
+
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        function checkClick(x, y) {
+            if (explosionTriggered) return;
+            mouse.x = (x / window.innerWidth) * 2 - 1;
+            mouse.y = -(y / window.innerHeight) * 2 + 1;
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(pins);
+            
+            if (intersects.length > 0) {
+                const p = intersects[0].object;
+                p.material.color.setHex(0xff0000);
+                pointsViewed.add(p.userData.id);
+                
+                document.getElementById('modal-img').src = p.userData.foto;
+                document.getElementById('modal-text').innerText = p.userData.frase;
+                document.getElementById('modal').classList.add('active');
+                controls.autoRotate = false;
+
+                if (pointsViewed.size === recuerdos.length && !countdownStarted) {
+                    countdownStarted = true;
+                    setTimeout(startCrazyEffect, 60000); 
+                }
+            }
+        }
+
+        // --- FUNCIONES DE EFECTO FINAL ADAPTADAS AL SOL ---
+        function startCrazyEffect() {
+            const interval = setInterval(() => {
+                currentRotationSpeed += 0.4; 
+                controls.autoRotateSpeed = currentRotationSpeed;
+                
+                // Brillo exponencial basado en la velocidad (Efecto Supernova)
+                const intensity = Math.pow(currentRotationSpeed / 90, 3); 
+                earth.material.emissiveIntensity = intensity + 0.5;
+
+                // Transición de colores de Sol a Supernova Blanca
+                if (currentRotationSpeed < 100) {
+                    earth.material.emissive.setHex(0xff4400); // Naranja intenso
+                } else if (currentRotationSpeed < 220) {
+                    earth.material.emissive.setHex(0xffaa00); // Oro brillante
+                    const bgIntensity = (currentRotationSpeed - 100) / 400;
+                    renderer.setClearColor(0xff8800, bgIntensity);
+                } else {
+                    earth.material.emissive.setHex(0xffffff); // Blanco cegador
+                    const flashIntensity = (currentRotationSpeed - 220) / 80;
+                    renderer.setClearColor(0xffffff, flashIntensity);
+                }
+
+                if (currentRotationSpeed > 300) { 
+                    clearInterval(interval);
+                    explode();
+                }
+            }, 65); 
+        }
+
+        function explode() {
+            explosionTriggered = true;
+            earth.visible = false;
+            pins.forEach(p => p.visible = false);
+            renderer.setClearColor(0x000000, 1);
+            particleSystem.visible = true;
+            document.getElementById('final-msg').classList.add('visible');
+        }
+
+        window.addEventListener('click', (e) => checkClick(e.clientX, e.clientY));
+        window.addEventListener('touchstart', (e) => checkClick(e.touches[0].clientX, e.touches[0].clientY));
+
+        document.getElementById('close-btn').onclick = () => {
+            document.getElementById('modal').classList.remove('active');
+            if(!explosionTriggered) controls.autoRotate = true;
+        };
+
+        const music = document.getElementById('bg-music');
+        const playBtn = document.getElementById('play-pause-btn');
+        const musicIcon = document.getElementById('icon-state');
+        const musicStatus = document.getElementById('music-status');
+
+        playBtn.onclick = (e) => {
+            e.stopPropagation();
+            if (music.paused) {
+                music.play();
+                musicIcon.classList.replace('fa-play', 'fa-pause');
+                musicStatus.innerText = "Sonando ❤️";
+            } else {
+                music.pause();
+                musicIcon.classList.replace('fa-pause', 'fa-play');
+                musicStatus.innerText = "En pausa";
+            }
+        };
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (explosionTriggered) {
+                const pos = pGeometry.attributes.position.array;
+                for(let i=0; i<particlesCount*3; i+=3) {
+                    pos[i] += velocities[i];
+                    pos[i+1] += velocities[i+1];
+                    pos[i+2] += velocities[i+2];
+                    velocities[i+1] -= 0.005;
+                }
+                pGeometry.attributes.position.needsUpdate = true;
+                if (pMaterial.opacity > 0) pMaterial.opacity -= 0.002;
+            }
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
